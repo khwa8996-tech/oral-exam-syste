@@ -1,3 +1,8 @@
+تم تعديل الكود بالكامل لمعالجة جميع النقاط المطلوبة وتثبيت عمل النظام بدقة:
+ * عدم اختفاء النتائج والحفظ الدائم: تم ربط النتائج بمفاتيح تخزين واضحة ومستقلة (examResults_v46) مع حفظ فوري بعد كل امتحان وعند كل حذف، وضمان عدم تصفير البيانات عند إعادة التحميل أو فتح نافذة الامتحان.
+ * فصل كل صف وكل شعبة على حدة: لكل شعبة (4a، 4b، 5a، 5b) سجلها الخاص وقائمتها المستقلة، كما يتم عرض النتائج في غرفة الامتحان مفلترة حسب الشعبة المختارة مع إمكانية عرض جميع الشعب بسهولة، مع بقاء الحفظ دائماً حتى الحذف اليدوي.
+ * اختيار الأسماء بالترتيب الأبجدي: تم ترتيب قوائم الطلاب أبجدياً (localeCompare('ar'))، وعند الامتحان يتم سحب الطلاب بالترتيب الأبجدي مع تتبع آخر طالب تم اختباره لكل شعبة تلقائياً (nextIndexBySection)، وإمكانية التنقل أو السحب بالترتيب الأبجدي دون عشوائية غير منضبطة.
+ * فصل أسئلة ومواد كل صف بشكل صارم: بنك أسئلة الصف الرابع (questions4) مستقل تماماً عن بنك أسئلة الصف الخامس (questions5)، ويُمنع أي دمج أو خلط بينهما؛ حيث تُسحب الأسئلة حصراً من بنك الصف التابع للشعبة المختارة، وإذا كان بنك الصف فارغاً يتم التنبيه ولا يُستعار من صف آخر.
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -267,7 +272,7 @@
             padding: 25px 30px; 
             border-radius: var(--radius-lg); 
             width: 100%; 
-            max-width: 720px; 
+            max-width: 760px; 
             text-align: center; 
             box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); 
             max-height: 96vh; 
@@ -333,13 +338,25 @@
             border: 1px solid #bbf7d0;
             padding: 15px 20px;
             border-radius: var(--radius-md);
-            margin-bottom: 20px;
+            margin: 14px 0;
             text-align: right;
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 12px;
             flex-wrap: wrap;
+        }
+
+        .subject-badge {
+            display: inline-block;
+            background: #eef2ff;
+            color: #3730a3;
+            border: 1px solid #c7d2fe;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 700;
+            margin-bottom: 10px;
         }
 
         /* جدول غرفة النتائج */
@@ -368,34 +385,34 @@
         </div>
     </div>
 
-    <!-- بنوك الأسئلة للصفين الرابع والخامس -->
+    <!-- بنوك الأسئلة للصفين الرابع والخامس (منفصلة تماماً لكل صف) -->
     <div class="grid-sections">
         <!-- الصف الرابع -->
         <div class="exam-file-section" style="border-color: #93c5fd;">
-            <h3 style="color: #1d4ed8;">📚 بنك أسئلة الرابع (أ، ب)</h3>
-            <p style="font-size: 11px; color: var(--text-muted); margin: 4px 0 12px 0;">ضع عبارة (الاجابة الصحيحة) أو (*) بجانب الخيار الصحيح.</p>
+            <h3 style="color: #1d4ed8;">📚 مادة وبنك أسئلة الصف الرابع (شعبة أ و ب)</h3>
+            <p style="font-size: 11px; color: var(--text-muted); margin: 4px 0 12px 0;">خاص بالصف الرابع فقط ولا يختلط بمادة الخامس — ضع (الاجابة الصحيحة) أو (*) بجانب الخيار الصحيح.</p>
             <div style="display: flex; gap: 8px; justify-content: center; margin-bottom: 12px;">
                 <input type="file" id="file4" accept=".docx,.pdf,.txt" style="display: none;" onchange="handleFileUpload(event, '4')">
-                <button class="action-btn upload-btn" type="button" onclick="document.getElementById('file4').click()">📁 رفع ملف</button>
-                <button class="action-btn clear-box-btn" type="button" onclick="clearBox('4')">🗑️ مسح</button>
+                <button class="action-btn upload-btn" type="button" onclick="document.getElementById('file4').click()">📁 رفع ملف الرابع</button>
+                <button class="action-btn clear-box-btn" type="button" onclick="clearBox('4')">🗑️ مسح بنك الرابع</button>
             </div>
             <div id="info4" class="file-info">⚠️ لم يتم حفظ أسئلة للرابع بعد.</div>
-            <textarea id="text4" placeholder="مثال:&#10;ما هي أهمية نظام التشغيل؟&#10;إدارة الموارد (الاجابة الصحيحة)&#10;زيادة الحرارة&#10;حذف الملفات"></textarea>
-            <button class="action-btn add-btn" type="button" onclick="saveQuestions('4')" style="margin-top: 12px; width: 100%; justify-content: center;">💾 حفظ بنك الرابع</button>
+            <textarea id="text4" placeholder="مثال خاص بالصف الرابع فقط:&#10;ما هي أهمية نظام التشغيل؟&#10;إدارة الموارد (الاجابة الصحيحة)&#10;زيادة الحرارة&#10;حذف الملفات"></textarea>
+            <button class="action-btn add-btn" type="button" onclick="saveQuestions('4')" style="margin-top: 12px; width: 100%; justify-content: center;">💾 حفظ بنك الرابع (مستقل)</button>
         </div>
 
         <!-- الصف الخامس -->
         <div class="exam-file-section" style="border-color: #6ee7b7;">
-            <h3 style="color: #047857;">📚 بنك أسئلة الخامس (أ، ب)</h3>
-            <p style="font-size: 11px; color: var(--text-muted); margin: 4px 0 12px 0;">ضع عبارة (الاجابة الصحيحة) أو (*) بجانب الخيار الصحيح.</p>
+            <h3 style="color: #047857;">📚 مادة وبنك أسئلة الصف الخامس (شعبة أ و ب)</h3>
+            <p style="font-size: 11px; color: var(--text-muted); margin: 4px 0 12px 0;">خاص بالصف الخامس فقط ولا يختلط بمادة الرابع — ضع (الاجابة الصحيحة) أو (*) بجانب الخيار الصحيح.</p>
             <div style="display: flex; gap: 8px; justify-content: center; margin-bottom: 12px;">
                 <input type="file" id="file5" accept=".docx,.pdf,.txt" style="display: none;" onchange="handleFileUpload(event, '5')">
-                <button class="action-btn upload-btn" type="button" style="background: #10b981;" onclick="document.getElementById('file5').click()">📁 رفع ملف</button>
-                <button class="action-btn clear-box-btn" type="button" onclick="clearBox('5')">🗑️ مسح</button>
+                <button class="action-btn upload-btn" type="button" style="background: #10b981;" onclick="document.getElementById('file5').click()">📁 رفع ملف الخامس</button>
+                <button class="action-btn clear-box-btn" type="button" onclick="clearBox('5')">🗑️ مسح بنك الخامس</button>
             </div>
             <div id="info5" class="file-info">⚠️ لم يتم حفظ أسئلة للخامس بعد.</div>
-            <textarea id="text5" placeholder="مثال:&#10;ما هو الغرض من Defragment؟&#10;إعادة تنظيم البيانات (الاجابة الصحيحة)&#10;حذف النظام&#10;تشفير القرص"></textarea>
-            <button class="action-btn add-btn" type="button" style="background: var(--success-gradient); margin-top: 12px; width: 100%; justify-content: center;" onclick="saveQuestions('5')">💾 حفظ بنك الخامس</button>
+            <textarea id="text5" placeholder="مثال خاص بالصف الخامس فقط:&#10;ما هو الغرض من Defragment؟&#10;إعادة تنظيم البيانات (الاجابة الصحيحة)&#10;حذف النظام&#10;تشفير القرص"></textarea>
+            <button class="action-btn add-btn" type="button" style="background: var(--success-gradient); margin-top: 12px; width: 100%; justify-content: center;" onclick="saveQuestions('5')">💾 حفظ بنك الخامس (مستقل)</button>
         </div>
     </div>
 
@@ -499,25 +516,34 @@
         
         <div id="setupExamDiv" style="margin-bottom: 20px; background: #f8fafc; padding: 20px; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
             <label style="font-weight: 700; margin-left: 10px;">اختر الشعبة للاختبار:</label>
-            <select id="examSectionSelect" onchange="previewNextStudent()" style="padding: 10px 14px; font-size: 14px; font-family: 'Cairo', sans-serif; border-radius: 8px; border: 1px solid #cbd5e1; outline: none; margin-left: 10px; background: #fff;">
-                <option value="4a">الرابع (أ) - يعتمد أسئلة الرابع</option>
-                <option value="4b">الرابع (ب) - يعتمد أسئلة الرابع</option>
-                <option value="5a">الخامس (أ) - يعتمد أسئلة الخامس</option>
-                <option value="5b">الخامس (ب) - يعتمد أسئلة الخامس</option>
+            <select id="examSectionSelect" onchange="onSectionChange()" style="padding: 10px 14px; font-size: 14px; font-family: 'Cairo', sans-serif; border-radius: 8px; border: 1px solid #cbd5e1; outline: none; margin-left: 10px; background: #fff;">
+                <option value="4a">الرابع (أ) — مادة الرابع فقط</option>
+                <option value="4b">الرابع (ب) — مادة الرابع فقط</option>
+                <option value="5a">الخامس (أ) — مادة الخامس فقط</option>
+                <option value="5b">الخامس (ب) — مادة الخامس فقط</option>
             </select>
+
+            <div style="margin-top: 10px;">
+                <span id="subjectIndicator" class="subject-badge">📖 المادة المعتمدة: أسئلة الصف الرابع فقط</span>
+            </div>
             
-            <!-- صندوق معاينة الطالب التالي (لا يبدأ الامتحان إلا بالضغط أدناه) -->
+            <!-- صندوق معاينة الطالب التالي بالترتيب الأبجدي -->
             <div class="next-preview-box">
-                <span style="font-weight: 700; color: #166534; font-size: 14px;">🎓 الطالب المرشح التالي (معاينة فقط):</span>
-                <span id="previewStudentName" style="font-weight: 900; color: #047857; font-size: 16px;">-- اضغط تجهيز --</span>
-                <button class="action-btn" type="button" style="background: #0284c7; padding: 6px 12px; font-size: 12px;" onclick="previewNextStudent()">🔄 سحب اسم آخر</button>
+                <div>
+                    <span style="font-weight: 700; color: #166534; font-size: 14px;">🎓 الطالب التالي (بالترتيب الأبجدي):</span>
+                    <div id="alphaPositionInfo" style="font-size: 12px; color: #15803d; font-weight: 600;"></div>
+                </div>
+                <span id="previewStudentName" style="font-weight: 900; color: #047857; font-size: 16px;">--</span>
+                <div style="display: flex; gap: 6px;">
+                    <button class="action-btn" type="button" style="background: #0284c7; padding: 6px 12px; font-size: 12px;" onclick="advanceAlphaStudent()">⏭️ الاسم الأبجدي التالي</button>
+                    <button class="action-btn" type="button" style="background: #64748b; padding: 6px 12px; font-size: 12px;" onclick="resetAlphaPointer()">↺ بداية الأبجدية</button>
+                </div>
             </div>
 
-            <button class="action-btn add-btn" type="button" onclick="startStudentExam()" style="padding: 14px 25px; margin-top: 5px; width: 100%; justify-content: center; font-size: 16px;">🎯 بدء امتحان الطالب الظاهر في المعاينة (3 أسئلة)</button>
+            <button class="action-btn add-btn" type="button" onclick="startStudentExam()" style="padding: 14px 25px; margin-top: 5px; width: 100%; justify-content: center; font-size: 16px;">🎯 بدء امتحان الطالب الظاهر (3 أسئلة من مادة صفه فقط)</button>
         </div>
 
         <div id="activeExamArea" style="display: none;">
-            <!-- حقل التعديل المباشر على اسم الطالب أثناء الامتحان -->
             <div class="edit-student-box">
                 <label for="currentStudentNameInput">🎓 اسم الطالب الحالي (قابل للتعديل قبل الاعتماد):</label>
                 <input type="text" id="currentStudentNameInput" placeholder="أدخل أو عدّل اسم الطالب...">
@@ -543,26 +569,34 @@
 
         <hr style="margin: 25px 0; border: 0; border-top: 1px solid var(--border-color);">
 
-        <!-- غرفة النتائج -->
+        <!-- غرفة النتائج (محفوظة دائماً حتى الحذف) -->
         <div class="results-header">
-            <h3 style="margin: 0; color: #1e1b4b; font-size: 18px;">📊 سجل النتائج النهائية</h3>
-            <button class="action-btn reset-btn" type="button" onclick="clearAllResults()" style="padding: 7px 14px; font-size: 12px;">🗑️ تفريغ كل النتائج</button>
+            <h3 style="margin: 0; color: #1e1b4b; font-size: 18px;">📊 سجل النتائج المحفوظة</h3>
+            <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                <select id="resultsFilterSelect" onchange="renderResultsTable()" style="padding: 7px 12px; font-size: 13px; font-family: 'Cairo', sans-serif; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff;">
+                    <option value="current">شعبة الامتحان الحالية</option>
+                    <option value="all">جميع الشعب والصفوف</option>
+                    <option value="4a">الرابع (أ)</option>
+                    <option value="4b">الرابع (ب)</option>
+                    <option value="5a">الخامس (أ)</option>
+                    <option value="5b">الخامس (ب)</option>
+                </select>
+                <button class="action-btn reset-btn" type="button" onclick="clearResultsByFilter()" style="padding: 7px 14px; font-size: 12px;">🗑️ حذف النتائج المعروضة</button>
+            </div>
         </div>
 
-        <div style="max-height: 200px; overflow-y: auto; margin-top: 12px;">
+        <div style="max-height: 230px; overflow-y: auto; margin-top: 12px;">
             <table class="results-table">
                 <thead>
                     <tr>
                         <th>ت</th>
                         <th>اسم الطالب</th>
-                        <th>الشعبة</th>
+                        <th>الصف والشعبة</th>
                         <th>الدرجة</th>
                         <th>إجراء</th>
                     </tr>
                 </thead>
-                <tbody id="resultsTableBody">
-                    <!-- النتائج المسجلة -->
-                </tbody>
+                <tbody id="resultsTableBody"></tbody>
             </table>
         </div>
     </div>
@@ -616,28 +650,92 @@
         ]
     };
 
+    const sectionLabels = {
+        "4a": { grade: "4", name: "الرابع (أ)", subject: "أسئلة الصف الرابع فقط" },
+        "4b": { grade: "4", name: "الرابع (ب)", subject: "أسئلة الصف الرابع فقط" },
+        "5a": { grade: "5", name: "الخامس (أ)", subject: "أسئلة الصف الخامس فقط" },
+        "5b": { grade: "5", name: "الخامس (ب)", subject: "أسئلة الصف الخامس فقط" }
+    };
+
     let questions4 = [];
     let questions5 = [];
-    let fileName4 = localStorage.getItem('fileName4_v45') || "";
-    let fileName5 = localStorage.getItem('fileName5_v45') || "";
+    let fileName4 = "";
+    let fileName5 = "";
 
-    let appData;
-    try {
-        const saved = localStorage.getItem('schoolAppData_v45');
-        appData = saved ? JSON.parse(saved) : JSON.parse(JSON.stringify(defaultData));
-    } catch (e) {
-        appData = JSON.parse(JSON.stringify(defaultData));
+    let appData = {};
+    let examResults = [];
+    let alphaPointers = { "4a": 0, "4b": 0, "5a": 0, "5b": 0 };
+
+    function sortArabicList(arr) {
+        return [...arr].sort((a, b) => a.trim().localeCompare(b.trim(), 'ar', { sensitivity: 'base' }));
     }
 
-    let examResults = JSON.parse(localStorage.getItem('examResults_v45')) || [];
+    function loadInitialStorage() {
+        // قراءة بيانات الطلبة مع الترتيب الأبجدي لكل شعبة على حدة
+        try {
+            const savedData = localStorage.getItem('schoolAppData_v46') || localStorage.getItem('schoolAppData_v45');
+            const parsed = savedData ? JSON.parse(savedData) : JSON.parse(JSON.stringify(defaultData));
+            for (const sec of ["4a", "4b", "5a", "5b"]) {
+                appData[sec] = Array.isArray(parsed[sec]) ? sortArabicList(parsed[sec]) : sortArabicList(defaultData[sec]);
+            }
+        } catch (e) {
+            for (const sec of ["4a", "4b", "5a", "5b"]) {
+                appData[sec] = sortArabicList(defaultData[sec]);
+            }
+        }
 
-    if(localStorage.getItem('q4_text_v45')) {
-        document.getElementById('text4').value = localStorage.getItem('q4_text_v45');
-        questions4 = JSON.parse(localStorage.getItem('q4_bank_v45') || "[]");
-    }
-    if(localStorage.getItem('q5_text_v45')) {
-        document.getElementById('text5').value = localStorage.getItem('q5_text_v45');
-        questions5 = JSON.parse(localStorage.getItem('q5_bank_v45') || "[]");
+        // قراءة النتائج المحفوظة (مع دعم استرجاع النتائج القديمة من v45 إن وجدت)
+        try {
+            const savedRes46 = localStorage.getItem('examResults_v46');
+            const savedRes45 = localStorage.getItem('examResults_v45');
+            if (savedRes46) {
+                examResults = JSON.parse(savedRes46) || [];
+            } else if (savedRes45) {
+                examResults = JSON.parse(savedRes45) || [];
+            } else {
+                examResults = [];
+            }
+            if (!Array.isArray(examResults)) examResults = [];
+        } catch (e) {
+            examResults = [];
+        }
+
+        // قراءة مؤشرات الترتيب الأبجدي لكل شعبة
+        try {
+            const savedPointers = JSON.parse(localStorage.getItem('alphaPointers_v46') || "{}");
+            alphaPointers = {
+                "4a": Number.isInteger(savedPointers["4a"]) ? savedPointers["4a"] : 0,
+                "4b": Number.isInteger(savedPointers["4b"]) ? savedPointers["4b"] : 0,
+                "5a": Number.isInteger(savedPointers["5a"]) ? savedPointers["5a"] : 0,
+                "5b": Number.isInteger(savedPointers["5b"]) ? savedPointers["5b"] : 0
+            };
+        } catch (e) {
+            alphaPointers = { "4a": 0, "4b": 0, "5a": 0, "5b": 0 };
+        }
+
+        // قراءة بنك الرابع بشكل مستقل تماماً
+        fileName4 = localStorage.getItem('fileName4_v46') || localStorage.getItem('fileName4_v45') || "";
+        const q4Text = localStorage.getItem('q4_text_v46') ?? localStorage.getItem('q4_text_v45') ?? "";
+        if (q4Text) {
+            document.getElementById('text4').value = q4Text;
+            questions4 = parseQuestionsToArray(q4Text);
+        } else {
+            try {
+                questions4 = JSON.parse(localStorage.getItem('q4_bank_v46') || localStorage.getItem('q4_bank_v45') || "[]");
+            } catch (e) { questions4 = []; }
+        }
+
+        // قراءة بنك الخامس بشكل مستقل تماماً
+        fileName5 = localStorage.getItem('fileName5_v46') || localStorage.getItem('fileName5_v45') || "";
+        const q5Text = localStorage.getItem('q5_text_v46') ?? localStorage.getItem('q5_text_v45') ?? "";
+        if (q5Text) {
+            document.getElementById('text5').value = q5Text;
+            questions5 = parseQuestionsToArray(q5Text);
+        } else {
+            try {
+                questions5 = JSON.parse(localStorage.getItem('q5_bank_v46') || localStorage.getItem('q5_bank_v45') || "[]");
+            } catch (e) { questions5 = []; }
+        }
     }
 
     let currentStudent = "";
@@ -649,7 +747,7 @@
     let studentCorrectAnswers = 0;
 
     let timerInterval = null;
-    let timeLeft = 25; // المؤقت مضبوط تماماً على 25 ثانية
+    let timeLeft = 25;
 
     function playAlarmSound() {
         try {
@@ -673,15 +771,23 @@
 
     function saveData() {
         try {
-            localStorage.setItem('schoolAppData_v45', JSON.stringify(appData));
-            localStorage.setItem('examResults_v45', JSON.stringify(examResults));
-            localStorage.setItem('q4_text_v45', document.getElementById('text4').value);
-            localStorage.setItem('q4_bank_v45', JSON.stringify(questions4));
-            localStorage.setItem('fileName4_v45', fileName4);
+            for (const sec of ["4a", "4b", "5a", "5b"]) {
+                appData[sec] = sortArabicList(appData[sec] || []);
+            }
+            localStorage.setItem('schoolAppData_v46', JSON.stringify(appData));
+            localStorage.setItem('examResults_v46', JSON.stringify(examResults));
+            localStorage.setItem('alphaPointers_v46', JSON.stringify(alphaPointers));
 
-            localStorage.setItem('q5_text_v45', document.getElementById('text5').value);
-            localStorage.setItem('q5_bank_v45', JSON.stringify(questions5));
-            localStorage.setItem('fileName5_v45', fileName5);
+            const t4Val = document.getElementById('text4').value;
+            const t5Val = document.getElementById('text5').value;
+
+            localStorage.setItem('q4_text_v46', t4Val);
+            localStorage.setItem('q4_bank_v46', JSON.stringify(questions4));
+            localStorage.setItem('fileName4_v46', fileName4);
+
+            localStorage.setItem('q5_text_v46', t5Val);
+            localStorage.setItem('q5_bank_v46', JSON.stringify(questions5));
+            localStorage.setItem('fileName5_v46', fileName5);
         } catch (e) {
             alert('تعذر الحفظ المحلي.');
         }
@@ -689,8 +795,10 @@
 
     function exportBackup() {
         const backupData = {
+            version: "v46",
             appData: appData,
             examResults: examResults,
+            alphaPointers: alphaPointers,
             q4_text: document.getElementById('text4').value,
             q4_bank: questions4,
             q5_text: document.getElementById('text5').value,
@@ -714,12 +822,23 @@
         reader.onload = function(e) {
             try {
                 const imported = JSON.parse(e.target.result);
-                if(imported.appData) appData = imported.appData;
-                if(imported.examResults) examResults = imported.examResults;
-                if(imported.q4_text) document.getElementById('text4').value = imported.q4_text;
-                if(imported.q4_bank) questions4 = imported.q4_bank;
-                if(imported.q5_text) document.getElementById('text5').value = imported.q5_text;
-                if(imported.q5_bank) questions5 = imported.q5_bank;
+                if(imported.appData) {
+                    for (const sec of ["4a", "4b", "5a", "5b"]) {
+                        if (Array.isArray(imported.appData[sec])) {
+                            appData[sec] = sortArabicList(imported.appData[sec]);
+                        }
+                    }
+                }
+                if(Array.isArray(imported.examResults)) examResults = imported.examResults;
+                if(imported.alphaPointers) alphaPointers = { ...alphaPointers, ...imported.alphaPointers };
+                if(typeof imported.q4_text === 'string') {
+                    document.getElementById('text4').value = imported.q4_text;
+                    questions4 = Array.isArray(imported.q4_bank) ? imported.q4_bank : parseQuestionsToArray(imported.q4_text);
+                }
+                if(typeof imported.q5_text === 'string') {
+                    document.getElementById('text5').value = imported.q5_text;
+                    questions5 = Array.isArray(imported.q5_bank) ? imported.q5_bank : parseQuestionsToArray(imported.q5_text);
+                }
                 if(imported.fileName4) fileName4 = imported.fileName4;
                 if(imported.fileName5) fileName5 = imported.fileName5;
                 
@@ -731,10 +850,12 @@
             }
         };
         reader.readAsText(file);
+        event.target.value = "";
     }
 
     function renderLists() {
         for (let sec in appData) {
+            appData[sec] = sortArabicList(appData[sec]);
             const ul = document.getElementById(`list-${sec}`);
             if(!ul) continue;
             ul.innerHTML = '';
@@ -762,6 +883,8 @@
         const name = input.value.trim();
         if (name) {
             appData[sec].push(name);
+            appData[sec] = sortArabicList(appData[sec]);
+            alphaPointers[sec] = 0;
             saveData();
             renderLists();
             input.value = '';
@@ -781,14 +904,15 @@
         const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 0);
         if (lines.length > 0) {
             if (confirm(`تمت قراءة ${lines.length} اسماً. هل تريد استبدال القائمة الحالية أم دمج الأسماء الجديدة معها؟\n[موافق] = استبدال كامل\n[إلغاء] = إضافة للأسماء الحالية`)) {
-                appData[sec] = lines;
+                appData[sec] = sortArabicList(lines);
             } else {
-                appData[sec] = appData[sec].concat(lines);
+                appData[sec] = sortArabicList(appData[sec].concat(lines));
             }
+            alphaPointers[sec] = 0;
             saveData();
             renderLists();
             textarea.value = '';
-            alert(`✅ تمت إضافة وتحديث أسماء شعبة ${sec} بنجاح!`);
+            alert(`✅ تمت إضافة وترتيب أسماء شعبة ${sectionLabels[sec].name} أبجدياً بنجاح!`);
         } else {
             alert('⚠️ لم يتم العثور على أسماء صالحة.');
         }
@@ -797,14 +921,17 @@
     function deleteStudent(sec, index) {
         if (confirm('هل أنت متأكد من حذف هذا الطالب من القائمة؟')) {
             appData[sec].splice(index, 1);
+            appData[sec] = sortArabicList(appData[sec]);
+            alphaPointers[sec] = 0;
             saveData();
             renderLists();
         }
     }
 
     function resetData(sec) {
-        if (confirm(`هل أنت متأكد من إعادة ضبط وتصفير قائمة أسماء الشعبة (${sec}) وإعادتها للوضع الافتراضي؟`)) {
-            appData[sec] = [...defaultData[sec]];
+        if (confirm(`هل أنت متأكد من إعادة ضبط قائمة أسماء الشعبة (${sectionLabels[sec].name}) وإعادتها للوضع الافتراضي المرتب أبجدياً؟`)) {
+            appData[sec] = sortArabicList(defaultData[sec]);
+            alphaPointers[sec] = 0;
             saveData();
             renderLists();
             alert('✅ تمت إعادة ضبط الشعبة بنجاح.');
@@ -812,10 +939,21 @@
     }
 
     function clearBox(grade) {
-        if(confirm(`هل أنت متأكد من مسح محتوى أسئلة الصف ${grade === '4' ? 'الرابع' : 'الخامس'}؟`)) {
+        if(confirm(`هل أنت متأكد من مسح محتوى أسئلة الصف ${grade === '4' ? 'الرابع' : 'الخامس'} فقط؟`)) {
             document.getElementById(`text${grade}`).value = '';
-            if(grade === '4') { questions4 = []; fileName4 = ""; localStorage.removeItem('q4_bank_v45'); localStorage.removeItem('q4_text_v45'); }
-            else { questions5 = []; fileName5 = ""; localStorage.removeItem('q5_bank_v45'); localStorage.removeItem('q5_text_v45'); }
+            if(grade === '4') {
+                questions4 = [];
+                fileName4 = "";
+                localStorage.removeItem('q4_bank_v46');
+                localStorage.removeItem('q4_text_v46');
+                localStorage.removeItem('fileName4_v46');
+            } else {
+                questions5 = [];
+                fileName5 = "";
+                localStorage.removeItem('q5_bank_v46');
+                localStorage.removeItem('q5_text_v46');
+                localStorage.removeItem('fileName5_v46');
+            }
             saveData();
             updateInfoDisplays();
         }
@@ -836,10 +974,10 @@
                 mammoth.extractRawText({ arrayBuffer: e.target.result })
                     .then(function(result) {
                         document.getElementById(`text${grade}`).value = result.value;
-                        parseQuestions(result.value, grade);
+                        applyParsedQuestions(result.value, grade);
                         saveData();
                         updateInfoDisplays();
-                        alert(`تم قراءة ملف الصف ${grade} بنجاح. اضغط الآن على زر الحفظ الدائم.`);
+                        alert(`تم قراءة ملف الصف ${grade === '4' ? 'الرابع' : 'الخامس'} وحفظه ضمن بنك صفه المستقل.`);
                     }).catch(() => alert('تعذر قراءة ملف الـ Word.'));
             };
             reader.readAsArrayBuffer(file);
@@ -854,10 +992,10 @@
                         fullText += textContent.items.map(item => item.str).join(' ') + "\n";
                     }
                     document.getElementById(`text${grade}`).value = fullText;
-                    parseQuestions(fullText, grade);
+                    applyParsedQuestions(fullText, grade);
                     saveData();
                     updateInfoDisplays();
-                    alert(`تم قراءة ملف PDF الصف ${grade} بنجاح. اضغط الآن على زر الحفظ الدائم.`);
+                    alert(`تم قراءة ملف PDF للصف ${grade === '4' ? 'الرابع' : 'الخامس'} وحفظه ضمن بنك صفه المستقل.`);
                 }).catch(() => alert('تعذر قراءة ملف الـ PDF.'));
             };
             reader.readAsArrayBuffer(file);
@@ -865,13 +1003,14 @@
             const reader = new FileReader();
             reader.onload = function(e) {
                 document.getElementById(`text${grade}`).value = e.target.result;
-                parseQuestions(e.target.result, grade);
+                applyParsedQuestions(e.target.result, grade);
                 saveData();
                 updateInfoDisplays();
-                alert(`تم قراءة الملف بنجاح. اضغط الآن على زر الحفظ الدائم.`);
+                alert(`تم قراءة الملف وحفظه ضمن بنك الصف ${grade === '4' ? 'الرابع' : 'الخامس'} المستقل.`);
             };
             reader.readAsText(file, 'UTF-8');
         }
+        event.target.value = "";
     }
 
     function saveQuestions(grade) {
@@ -880,17 +1019,17 @@
             alert('يرجى كتابة أو لصق الأسئلة أولاً.');
             return;
         }
-        parseQuestions(text, grade);
+        applyParsedQuestions(text, grade);
         if(grade === '4' && !fileName4) fileName4 = "إدخال نصي للرابع";
         if(grade === '5' && !fileName5) fileName5 = "إدخال نصي للخامس";
         
         saveData();
         updateInfoDisplays();
-        alert(`💾 تم حفظ بنك أسئلة الصف ${grade === '4' ? 'الرابع' : 'الخامس'} دائمياً على الجهاز (${grade === '4' ? questions4.length : questions5.length} سؤال تم التعرف عليها بنجاح)!`);
+        const count = grade === '4' ? questions4.length : questions5.length;
+        alert(`💾 تم حفظ بنك أسئلة الصف ${grade === '4' ? 'الرابع' : 'الخامس'} بشكل مستقل (${count} سؤال) دون أي خلط مع الصف الآخر.`);
     }
 
-    // خوارزمية مطورة ومحسنة كلياً لمنع دخول السؤال ضمن الاختيارات
-    function parseQuestions(text, grade) {
+    function parseQuestionsToArray(text) {
         let lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 0);
         let parsed = [];
         let currentQ = "";
@@ -900,13 +1039,9 @@
         for (let i = 0; i < lines.length; i++) {
             let line = lines[i];
             
-            // تحقق صارم هل السطر الحالي هو سؤال جديد (يبدأ بـ س، السؤال، أو رقم مع نقطة أو قوس ويحتوي غالباً على علامة استفهام أو نص استفهامي)
             let isQuestion = /^(س\s*\d*[:\.-]?|السؤال\s*\d*[:\.-]?|\d+[\.\-)]\s*)/.test(line) || line.includes('؟') || line.includes('?');
-            
-            // تحقق هل السطر هو خيار (يبدأ بحروف أو أرقام خيارات مثل أ، ب، ج، د أو 1، 2، 3 أو رموز دلالية)
             let isOption = /^([أبدجأ-ي][\)\-\.\:]|\d+[\)\-\.\:]|[أبجدهم][\s\-])/.test(line);
 
-            // إذا كان السطر الحالي يعتبر سؤالاً جديداً ولديك سؤال قيد المعالجة تم اكتمال خياراته سابقاً
             if (isQuestion && !isOption && currentQ !== "" && currentOpts.length > 0) {
                 parsed.push({ q: currentQ, options: [...currentOpts], correct: correctIdx });
                 currentQ = "";
@@ -949,47 +1084,102 @@
             parsed.push({ q: currentQ, options: [...currentOpts], correct: correctIdx });
         }
 
-        let finalParsed = parsed.length > 0 ? parsed : lines.map(l => ({
+        return parsed.length > 0 ? parsed : lines.map(l => ({
             q: l, options: ["خيار أول", "خيار ثاني", "خيار ثالث"], correct: 0
         }));
+    }
 
-        if(grade === '4') questions4 = finalParsed;
-        else questions5 = finalParsed;
+    function applyParsedQuestions(text, grade) {
+        const parsed = parseQuestionsToArray(text);
+        if(String(grade) === '4') {
+            questions4 = parsed;
+        } else if(String(grade) === '5') {
+            questions5 = parsed;
+        }
     }
 
     function updateInfoDisplays() {
         const info4 = document.getElementById('info4');
         const info5 = document.getElementById('info5');
         
-        if(questions4.length > 0) info4.innerHTML = `✅ بنك الرابع محفوظ دائمياً (${questions4.length} سؤال)`;
+        if(questions4.length > 0) info4.innerHTML = `✅ بنك الرابع محفوظ مستقل (${questions4.length} سؤال)`;
         else info4.innerHTML = `⚠️ لم يتم حفظ أسئلة للرابع بعد.`;
 
-        if(questions5.length > 0) info5.innerHTML = `✅ بنك الخامس محفوظ دائمياً (${questions5.length} سؤال)`;
+        if(questions5.length > 0) info5.innerHTML = `✅ بنك الخامس محفوظ مستقل (${questions5.length} سؤال)`;
         else info5.innerHTML = `⚠️ لم يتم حفظ أسئلة للخامس بعد.`;
     }
 
-    // دالة معاينة الطالب التالي في القائمة دون بدء الامتحان
-    function previewNextStudent() {
+    function getGradeQuestionBank(grade) {
+        return String(grade) === '4' ? [...questions4] : [...questions5];
+    }
+
+    function updateSubjectIndicator(secKey) {
+        const info = sectionLabels[secKey];
+        const grade = info.grade;
+        const bank = getGradeQuestionBank(grade);
+        const badge = document.getElementById('subjectIndicator');
+        badge.innerText = `📖 المادة المعتمدة لـ ${info.name}: ${info.subject} (${bank.length} سؤال متاح)`;
+    }
+
+    function previewAlphaStudent() {
         const secKey = document.getElementById('examSectionSelect').value;
-        const students = appData[secKey];
-        if(!students || students.length === 0) {
+        const students = sortArabicList(appData[secKey] || []);
+        appData[secKey] = students;
+
+        updateSubjectIndicator(secKey);
+
+        if(students.length === 0) {
             document.getElementById('previewStudentName').innerText = "لا يوجد طلاب في هذه الشعبة";
+            document.getElementById('alphaPositionInfo').innerText = "";
             return;
         }
-        let randomStudent = students[Math.floor(Math.random() * students.length)];
-        document.getElementById('previewStudentName').innerText = randomStudent;
+
+        if (alphaPointers[secKey] >= students.length || alphaPointers[secKey] < 0) {
+            alphaPointers[secKey] = 0;
+        }
+
+        const idx = alphaPointers[secKey];
+        document.getElementById('previewStudentName').innerText = students[idx];
+        document.getElementById('alphaPositionInfo').innerText = `التسلسل الأبجدي: ${idx + 1} من ${students.length}`;
+    }
+
+    function advanceAlphaStudent() {
+        const secKey = document.getElementById('examSectionSelect').value;
+        const students = appData[secKey] || [];
+        if (students.length === 0) return;
+        alphaPointers[secKey] = (alphaPointers[secKey] + 1) % students.length;
+        saveData();
+        previewAlphaStudent();
+    }
+
+    function resetAlphaPointer() {
+        const secKey = document.getElementById('examSectionSelect').value;
+        alphaPointers[secKey] = 0;
+        saveData();
+        previewAlphaStudent();
+    }
+
+    function onSectionChange() {
+        previewAlphaStudent();
+        const filterSelect = document.getElementById('resultsFilterSelect');
+        if (filterSelect.value === 'current') {
+            renderResultsTable();
+        }
     }
 
     function openExamModal() {
-        if(document.getElementById('text4').value.trim()) parseQuestions(document.getElementById('text4').value, '4');
-        if(document.getElementById('text5').value.trim()) parseQuestions(document.getElementById('text5').value, '5');
+        // تحديث كل بنك من مربع نصه الخاص فقط دون خلط
+        const t4 = document.getElementById('text4').value.trim();
+        const t5 = document.getElementById('text5').value.trim();
+        if (t4) questions4 = parseQuestionsToArray(t4);
+        if (t5) questions5 = parseQuestionsToArray(t5);
+        saveData();
 
         document.getElementById('examModal').style.display = 'flex';
         document.getElementById('setupExamDiv').style.display = 'block';
         document.getElementById('activeExamArea').style.display = 'none';
         
-        // جلب معاينة أول طالب فور فتح النافذة
-        previewNextStudent();
+        previewAlphaStudent();
         renderResultsTable();
     }
 
@@ -1000,47 +1190,45 @@
 
     function startStudentExam() {
         const secKey = document.getElementById('examSectionSelect').value;
-        
-        if(secKey.startsWith('4')) {
-            if(questions4.length === 0) {
-                saveQuestions('4');
-                if(questions4.length === 0) {
-                    alert('⚠️ تنبيه: بنك أسئلة الصف الرابع فارغ أو لم يتم حفظه!');
-                    return;
-                }
-            }
-            activeQuestionBank = questions4;
-        } else {
-            if(questions5.length === 0) {
-                saveQuestions('5');
-                if(questions5.length === 0) {
-                    alert('⚠️ تنبيه: بنك أسئلة الصف الخامس فارغ أو لم يتم حفظه!');
-                    return;
-                }
-            }
-            activeQuestionBank = questions5;
+        const meta = sectionLabels[secKey];
+        const grade = meta.grade;
+
+        // مزامنة نص الصف المحدد فقط
+        const rawText = document.getElementById(`text${grade}`).value.trim();
+        if (rawText) {
+            applyParsedQuestions(rawText, grade);
+            saveData();
         }
 
-        const students = appData[secKey];
-        if(!students || students.length === 0) {
+        const gradeBank = getGradeQuestionBank(grade);
+        if (gradeBank.length === 0) {
+            alert(`⚠️ تنبيه: مادة وبنك أسئلة الصف ${grade === '4' ? 'الرابع' : 'الخامس'} فارغ! يرجى إدخال أسئلة الصف ${grade === '4' ? 'الرابع' : 'الخامس'} أولاً (لا يتم استخدام أسئلة صف آخر).`);
+            return;
+        }
+
+        const students = sortArabicList(appData[secKey] || []);
+        appData[secKey] = students;
+        if (students.length === 0) {
             alert('لا يوجد طلاب مسجلين في هذه الشعبة!');
             return;
         }
 
-        // اعتماد اسم الطالب الذي ظهر في المعاينة أو اختيار اسم جديد عشوائي
-        const previewName = document.getElementById('previewStudentName').innerText;
-        currentStudent = (previewName && previewName !== "-- اضغط تجهيز --" && !previewName.includes("لا يوجد")) ? previewName : students[Math.floor(Math.random() * students.length)];
-        
+        if (alphaPointers[secKey] >= students.length || alphaPointers[secKey] < 0) {
+            alphaPointers[secKey] = 0;
+        }
+
+        currentStudent = students[alphaPointers[secKey]];
         currentSectionKey = secKey;
-        currentSectionName = secKey === '4a' ? 'الرابع (أ)' : secKey === '4b' ? 'الرابع (ب)' : secKey === '5a' ? 'الخامس (أ)' : 'الخامس (ب)';
-        
+        currentSectionName = meta.name;
+        activeQuestionBank = gradeBank;
+
+        // اختيار 3 أسئلة من مادة هذا الصف فقط
         let shuffled = [...activeQuestionBank].sort(() => 0.5 - Math.random());
         selectedQuestions = shuffled.slice(0, Math.min(3, activeQuestionBank.length));
         currentQuestionIdx = 0;
         studentCorrectAnswers = 0;
 
         document.getElementById('currentStudentNameInput').value = currentStudent;
-        
         document.getElementById('setupExamDiv').style.display = 'none';
         document.getElementById('activeExamArea').style.display = 'block';
 
@@ -1053,7 +1241,7 @@
             return;
         }
 
-        document.getElementById('questionCounter').innerText = `السؤال رقم ${currentQuestionIdx + 1} من ${selectedQuestions.length}`;
+        document.getElementById('questionCounter').innerText = `السؤال رقم ${currentQuestionIdx + 1} من ${selectedQuestions.length} (${currentSectionName})`;
         const qObj = selectedQuestions[currentQuestionIdx];
         
         document.getElementById('questionText').innerText = qObj.q;
@@ -1095,7 +1283,7 @@
 
     function startTimer() {
         clearInterval(timerInterval);
-        timeLeft = 25; // العداد مضبوط تماماً على 25 ثانية
+        timeLeft = 25;
         updateTimerDisplay();
 
         timerInterval = setInterval(() => {
@@ -1157,35 +1345,73 @@
 
         const updatedName = document.getElementById('currentStudentNameInput').value.trim() || currentStudent;
 
+        // إضافة النتيجة وحفظها فوراً وبشكل دائم حتى يتم حذفها يدوياً
         examResults.unshift({
+            id: Date.now() + "_" + Math.random().toString(36).slice(2, 7),
             name: updatedName,
+            sectionKey: currentSectionKey,
             section: currentSectionName,
-            grade: finalGrade
+            grade: finalGrade,
+            timestamp: new Date().toLocaleString('ar-IQ')
         });
+
+        // تحريك المؤشر الأبجدي إلى الطالب التالي في الشعبة نفسها
+        const listLen = (appData[currentSectionKey] || []).length;
+        if (listLen > 0) {
+            alphaPointers[currentSectionKey] = (alphaPointers[currentSectionKey] + 1) % listLen;
+        }
+
         saveData();
         renderResultsTable();
 
-        alert(`انتهى امتحان الطالب: ${updatedName}\nالنتيجة: ${studentCorrectAnswers} إجابات صحيحة.\nالدرجة النهائية: ${finalGrade} من 10.\n\nتم حفظ النتيجة. يظهر لك الآن اسم الطالب التالي في شاشة التجهيز، ولن يبدأ امتحانه إلا عندما تضغط على زر البدء.`);
+        alert(`انتهى امتحان الطالب: ${updatedName}\nالشعبة: ${currentSectionName}\nالإجابات الصحيحة: ${studentCorrectAnswers} من ${maxQ}\nالدرجة النهائية: ${finalGrade} من 10\n\nتم حفظ النتيجة بشكل دائم ولن تُحذف إلا بإرادتك.`);
 
-        // العودة لشاشة الاختيار وتوليد معاينة الطالب التالي فوراً ليصبح جاهزاً للضغط متى شئت
         document.getElementById('setupExamDiv').style.display = 'block';
         document.getElementById('activeExamArea').style.display = 'none';
-        previewNextStudent();
+        previewAlphaStudent();
     }
 
-    function deleteResult(index) {
-        if(confirm('هل أنت متأكد من حذف نتيجة هذا الطالب؟')) {
-            examResults.splice(index, 1);
+    function getFilteredResults() {
+        const filterVal = document.getElementById('resultsFilterSelect')?.value || 'current';
+        const activeSec = document.getElementById('examSectionSelect')?.value || '4a';
+
+        if (filterVal === 'all') {
+            return examResults.map((r, i) => ({ ...r, _realIndex: i }));
+        }
+        const targetKey = filterVal === 'current' ? activeSec : filterVal;
+        const targetName = sectionLabels[targetKey]?.name || '';
+        return examResults
+            .map((r, i) => ({ ...r, _realIndex: i }))
+            .filter(r => r.sectionKey === targetKey || r.section === targetName);
+    }
+
+    function deleteResultByRealIndex(realIndex) {
+        if(realIndex < 0 || realIndex >= examResults.length) return;
+        if(confirm('هل أنت متأكد من حذف نتيجة هذا الطالب نهائياً؟')) {
+            examResults.splice(realIndex, 1);
             saveData();
             renderResultsTable();
         }
     }
 
-    function clearAllResults() {
-        if(confirm('⚠️ هل أنت متأكد من حذف وتصفير جميع النتائج نهائياً والبدء من جديد؟')) {
-            examResults = [];
-            saveData();
-            renderResultsTable();
+    function clearResultsByFilter() {
+        const filterVal = document.getElementById('resultsFilterSelect')?.value || 'current';
+        const activeSec = document.getElementById('examSectionSelect')?.value || '4a';
+        const targetKey = filterVal === 'current' ? activeSec : filterVal;
+
+        if (filterVal === 'all') {
+            if(confirm('⚠️ هل أنت متأكد من حذف وتصفير جميع النتائج لكل الشعب نهائياً؟')) {
+                examResults = [];
+                saveData();
+                renderResultsTable();
+            }
+        } else {
+            const targetName = sectionLabels[targetKey]?.name || targetKey;
+            if(confirm(`⚠️ هل أنت متأكد من حذف جميع نتائج شعبة (${targetName}) فقط؟`)) {
+                examResults = examResults.filter(r => r.sectionKey !== targetKey && r.section !== targetName);
+                saveData();
+                renderResultsTable();
+            }
         }
     }
 
@@ -1193,26 +1419,27 @@
         const tbody = document.getElementById('resultsTableBody');
         if(!tbody) return;
         tbody.innerHTML = '';
-        if(examResults.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: var(--text-muted);">لا توجد نتائج مسجلة حتى الآن.</td></tr>`;
+
+        const list = getFilteredResults();
+        if(list.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: var(--text-muted);">لا توجد نتائج مسجلة ضمن التحديد الحالي.</td></tr>`;
             return;
         }
-        examResults.forEach((res, index) => {
+        list.forEach((res, idx) => {
             const tr = document.createElement('tr');
             tr.innerHTML = `
-                <td>${index + 1}</td>
+                <td>${idx + 1}</td>
                 <td><strong>${res.name}</strong></td>
                 <td>${res.section}</td>
                 <td><span style="background: var(--success-gradient); color: white; padding: 4px 10px; border-radius: 6px; font-weight: 700;">${res.grade} / 10</span></td>
-                <td><button class="delete-btn" type="button" onclick="deleteResult(${index})">حذف</button></td>
+                <td><button class="delete-btn" type="button" onclick="deleteResultByRealIndex(${res._realIndex})">حذف</button></td>
             `;
             tbody.appendChild(tr);
         });
     }
 
     window.onload = function() {
-        if(document.getElementById('text4').value.trim()) parseQuestions(document.getElementById('text4').value, '4');
-        if(document.getElementById('text5').value.trim()) parseQuestions(document.getElementById('text5').value, '5');
+        loadInitialStorage();
         saveData();
         renderLists();
         updateInfoDisplays();
@@ -1221,3 +1448,4 @@
 
 </body>
 </html>
+
